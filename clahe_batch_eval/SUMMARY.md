@@ -184,6 +184,12 @@ outputs are not tracked, so panel A has to be recomputed first):
 
     python 03_metrics.py --cohort pre --batch-subset 1 2 3 4 --tag balanced_batches
     python 04_figures.py --cohort pre
+
+If `stage3_output/metrics_balanced_batches.csv` already exists, panel A can be
+re-drawn from it without recomputing any metric (this is how the current panel
+A, with its "Δ (CLAHE − uncorrected); > 0 favours CLAHE" axis label, was made):
+
+    python 03_metrics.py --replot-from stage3_output/metrics_balanced_batches.csv
     python 05_assemble_fig_s2_2.py
 
 Output: `fig_s2_2/Fig_S2-2.png` (300 dpi), `Fig_S2-2.pdf`, plus the three
