@@ -54,10 +54,13 @@ DISPLAY_MARKERS = ["Pan-keratin", "Collage-Type_I", "Ki-67", "CD8a", "CD68"]
 # Display names for marker channels whose var name is not reader-friendly.
 MARKER_DISPLAY_NAMES = {"Collage-Type_I": "Collagen Type I"}
 
-# The example ROIs of the original stage 4 run (seeded pick, one per batch 1-4),
-# fixed here so regenerated panels stay comparable. Used whenever all of them
-# are present in the cohort and --rois is not given.
-EXAMPLE_ROIS = ["Leap013_3", "Leap023_5", "Leap034_1", "Leap043_6"]
+# Example ROIs, one per batch 1-4, used whenever all of them are present in the
+# cohort and --rois is not given. Three come from the original seeded pick. The
+# batch 3 pick (Leap034_1) was replaced by Leap024_7: Leap034_1 is sparse,
+# stroma-dominated and about 60% CD8 T cells, so its cell type map showed little
+# architecture. Leap024_7 has the highest cell density in batch 3, 35% tumour
+# cells and clear tumour/stroma structure.
+EXAMPLE_ROIS = ["Leap013_3", "Leap023_5", "Leap024_7", "Leap043_6"]
 
 # Cell type names as shown in the manuscript (Fig. 3B). Display only: the
 # underlying Pixie labels are not changed. "B cell" (without HLA) was folded

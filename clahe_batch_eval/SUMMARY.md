@@ -152,9 +152,12 @@ not be compared to published Leiden-based ARI figures.
 
 ## 8. Example regions
 
-Four ROIs from four different batches (`Leap013_3`, `Leap023_5`, `Leap034_1`,
+Four ROIs from four different batches (`Leap013_3`, `Leap023_5`, `Leap024_7`,
 `Leap043_6`), each shown as uncorrected composite, corrected composite and cell
-type map.
+type map. The batch 3 ROI was originally `Leap034_1`. It was replaced because that
+ROI is sparse and stroma-dominated (about 60% CD8 T cells, 3% tumour), so its map
+showed little architecture. `Leap024_7` has the highest cell density in batch 3
+(8,974 cells, 35% tumour cells) and clear tumour and stroma structure.
 
 Because segmentation and cell type labels are shared between the two tables by
 construction, these panels demonstrate that **the corrected image preserves the
