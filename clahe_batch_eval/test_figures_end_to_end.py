@@ -21,7 +21,7 @@ import pandas as pd
 import tifffile
 
 HERE = Path(__file__).resolve().parent
-MARKERS = ["Pan-keratin", "Collage-Type_I", "Ki-67", "PD-L2", "Alpha-SMA", "DNA1"]
+MARKERS = ["Pan-keratin", "Collage-Type_I", "Ki-67", "CD8a", "CD68", "Alpha-SMA", "DNA1"]
 
 
 def load_module():

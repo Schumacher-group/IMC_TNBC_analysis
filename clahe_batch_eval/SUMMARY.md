@@ -6,7 +6,8 @@ effects without removing biologically relevant variation.
 
 Scripts: `01_reconcile.py` (preconditions), `02_extract.py` (paired extraction),
 `03_metrics.py` (embeddings, metrics, bootstrap), `04_figures.py` (distributions,
-example regions). Each writes its own report; this document draws them together.
+example regions), `05_assemble_fig_s2_2.py` (supplementary Fig. S2-2). Each
+writes its own report; this document draws them together.
 
 ---
 
@@ -159,6 +160,29 @@ Because segmentation and cell type labels are shared between the two tables by
 construction, these panels demonstrate that **the corrected image preserves the
 tissue architecture visible in the uncorrected image**. They are not evidence
 that two independent annotations agree, and should not be described as such.
+
+## 8a. Supplementary Fig. S2-2
+
+Assembled by `05_assemble_fig_s2_2.py` from three panels, stacked vertically:
+
+- **A** `stage3_output/metric_panel_balanced_batches.png` (balanced batches,
+  final; its working suptitle is cropped off in the assembly)
+- **B** `stage4_output/marker_distributions_pre.png`: Pan-keratin, Collagen
+  Type I (var name `Collage-Type_I`), Ki-67, CD8a and CD68. PD-L2, shown in an
+  earlier version, is excluded by channel QC and was replaced by the two
+  annotation markers.
+- **C** `stage4_output/example_regions_pre.png`: the four ROIs of section 8,
+  with the cell type map drawn as a filled label image and the legend using
+  the Fig. 3B names and Fig. 3C colours (display only; "B cell" is shown as
+  Unassigned, as in the final annotation).
+
+To regenerate, on the workstation with the stage 2 tables present:
+
+    python 04_figures.py --cohort pre
+    python 05_assemble_fig_s2_2.py
+
+Output: `fig_s2_2/Fig_S2-2.png` (300 dpi), `Fig_S2-2.pdf`, plus the three
+source panels.
 
 ## 9. Implementation notes for the methods section
 

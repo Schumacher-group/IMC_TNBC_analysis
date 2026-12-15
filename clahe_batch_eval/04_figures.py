@@ -43,11 +43,68 @@ BATCH_KEY = "Stain_Batch"
 LABEL_KEY = "Pixie"
 ROI_KEY = "acquisition_ID"
 
-# Chosen to span marker classes, as the spec asks: a lineage marker with clean
-# bimodal expression, a structural marker, a functional marker, and one known
-# to be dim. The dispersion table covers all 37 regardless, so these are for
-# display only and the full ranking is auditable.
-DISPLAY_MARKERS = ["Pan-keratin", "Collage-Type_I", "Ki-67", "PD-L2"]
+# Chosen to span marker classes: a tumour lineage marker, a structural marker,
+# a functional marker, and two immune lineage markers used for cell type
+# annotation (Fig. 3A). PD-L2 was shown in an earlier version but is excluded
+# by channel QC, so it was replaced by CD8a and CD68. The dispersion table
+# covers all 37 regardless, so these are for display only and the full ranking
+# is auditable.
+DISPLAY_MARKERS = ["Pan-keratin", "Collage-Type_I", "Ki-67", "CD8a", "CD68"]
+
+# Display names for marker channels whose var name is not reader-friendly.
+MARKER_DISPLAY_NAMES = {"Collage-Type_I": "Collagen Type I"}
+
+# The example ROIs of the original stage 4 run (seeded pick, one per batch 1-4),
+# fixed here so regenerated panels stay comparable. Used whenever all of them
+# are present in the cohort and --rois is not given.
+EXAMPLE_ROIS = ["Leap013_3", "Leap023_5", "Leap034_1", "Leap043_6"]
+
+# Cell type names as shown in the manuscript (Fig. 3B). Display only: the
+# underlying Pixie labels are not changed. "B cell" (without HLA) was folded
+# into the Unassigned cluster in the final annotation.
+CELLTYPE_DISPLAY_NAMES = {
+    "B cell": "Unassigned",
+    "Macrophage": "M1 Macrophage",
+    "Macrophage M2": "M2 Macrophage",
+    "Monocyte": "NonCl Monocyte",
+    "NK/CD8": "NK/CD8 cell",
+    "Antigen presenting cell": "Antigen-presenting cell",
+    "Cancer cell Prol": "Cancer cell proliferative",
+    "B7H4 Cancer cell Prol": "B7H4 Cancer cell prol.",
+}
+
+# Colours sampled from the Fig. 3C legend of the manuscript, keyed by display
+# name and listed in Fig. 3B order (lymphoid, tumour, myeloid, stromal). The two
+# proliferative cancer subsets do not appear in Fig. 3C; they get darker shades
+# of their parent cluster's colour.
+CELLTYPE_COLOURS = {
+    "B cell + HLA": "#f4892b",
+    "CD8 T cell": "#bf7bac",
+    "Memory CD4 T cell": "#a5766c",
+    "Memory CD8 T cell": "#ae8fca",
+    "NK/CD8 cell": "#f06e6e",
+    "Regulatory T cell": "#d18ca8",
+    "Cancer cell": "#1d72ab",
+    "Cancer cell proliferative": "#0b3a5c",
+    "B7H4 Cancer cell": "#a2c0e4",
+    "B7H4 Cancer cell prol.": "#5f88bd",
+    "Cl Monocyte": "#939393",
+    "NonCl Monocyte": "#d1a4b8",
+    "Int Monocyte": "#c1c334",
+    "M1 Macrophage": "#c1d796",
+    "M2 Macrophage": "#24c1d2",
+    "Macrophage + HLA": "#a1dbdc",
+    "Neutrophil": "#e98ec7",
+    "Antigen-presenting cell": "#c26347",
+    "Endothelial cell": "#ffb065",
+    "Fibroblast": "#7ace70",
+    "Unassigned": "#fffc01",
+}
+
+# Cell type map: each pixel within this many pixels of a cell centroid takes
+# the label of the nearest centroid, giving a filled map comparable to Fig. 3C
+# without needing the segmentation masks.
+LABEL_MAP_RADIUS_PX = 6
 
 # RGB composite for the example regions.
 COMPOSITE_CHANNELS = {"r": "Pan-keratin", "g": "Alpha-SMA", "b": "DNA1"}
@@ -102,7 +159,8 @@ def dispersion_table(cor, unc, batches, markers):
 
 
 def plot_distributions(cor, unc, batches, markers, display, out_path):
-    """Per-batch densities before and after, one row per marker, common axis."""
+    """Per-batch densities, uncorrected row above corrected row, one column per
+    marker. Landscape so it stacks at page width with the other panels."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -111,39 +169,49 @@ def plot_distributions(cor, unc, batches, markers, display, out_path):
     uniq = np.unique(batches)
     colours = plt.cm.viridis(np.linspace(0, 0.9, len(uniq)))
     present = [m for m in display if m in markers]
-    fig, axes = plt.subplots(len(present), 2, figsize=(11, 2.6 * len(present)),
-                             squeeze=False)
+    rows = [("uncorrected\n(denoised only)", unc), ("corrected\n(CLAHE)", cor)]
+    fig, axes = plt.subplots(2, len(present), figsize=(10, 4.2), squeeze=False)
 
-    for i, marker in enumerate(present):
+    for k, marker in enumerate(present):
         j = markers.index(marker)
-        # One x-range per marker, shared by both panels, so the eye compares
+        # One x-range per marker, shared by both rows, so the eye compares
         # spread rather than axis scaling.
         both = np.concatenate([unc[:, j], cor[:, j]])
         lo, hi = np.percentile(both, [0.5, 99.5])
         grid = np.linspace(lo, hi, 200)
 
-        for col, (name, X) in enumerate([("uncorrected (denoised only)", unc),
-                                         ("corrected (CLAHE)", cor)]):
-            ax = axes[i][col]
+        for r, (name, X) in enumerate(rows):
+            ax = axes[r][k]
             for c, b in zip(colours, uniq):
                 v = X[batches == b, j]
                 if len(v) < 10 or np.allclose(v, v[0]):
                     continue
-                ax.plot(grid, gaussian_kde(v)(grid), color=c, lw=1.4,
-                        label=f"batch {b}" if i == 0 and col == 0 else None)
+                ax.plot(grid, gaussian_kde(v)(grid), color=c, lw=1.3,
+                        label=f"batch {b}" if r == 0 and k == 0 else None)
             ax.set_xlim(lo, hi)
             ax.set_yticks([])
-            if i == 0:
-                ax.set_title(name, fontweight="bold")
-            if col == 0:
-                ax.set_ylabel(marker, fontweight="bold")
-        axes[i][1].sharey(axes[i][0])
+            ax.tick_params(labelsize=9)
+            ax.spines[["top", "right", "left"]].set_visible(False)
+            if r == 0:
+                ax.set_title(MARKER_DISPLAY_NAMES.get(marker, marker),
+                             fontweight="bold", fontsize=11)
+            else:
+                ax.set_xlabel("intensity", fontsize=9)
+            if k == 0:
+                ax.set_ylabel(name, fontweight="bold", fontsize=10)
+        # Common y-range for the pair, set after both are drawn so neither
+        # row's peaks are clipped.
+        top = max(axes[0][k].get_ylim()[1], axes[1][k].get_ylim()[1])
+        for ax in axes[:, k]:
+            ax.set_ylim(0, top)
 
-    axes[0][0].legend(fontsize=8, frameon=False)
-    fig.suptitle("Marker intensity distributions by staining batch",
-                 fontweight="bold")
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=200)
+    # No suptitle: the figure legend in the paper carries it.
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels),
+               fontsize=9, frameon=False, bbox_to_anchor=(0.5, 0.0),
+               handlelength=1.5, columnspacing=1.5)
+    fig.tight_layout(rect=[0, 0.07, 1, 1], h_pad=1.0, w_pad=0.8)
+    fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 
@@ -162,51 +230,105 @@ def composite(fov, img_dir, tifffile, shape=None):
     return np.dstack(planes)
 
 
+def display_celltype(label):
+    """Manuscript (Fig. 3B) name for a Pixie label; unknown labels pass through."""
+    return CELLTYPE_DISPLAY_NAMES.get(label, label)
+
+
+def celltype_palette(display_types):
+    """Fig. 3C colours where known, tab20 fallback for anything unexpected.
+
+    Returned in Fig. 3B order, then any unexpected types alphabetically.
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import to_rgb
+
+    known = [t for t in CELLTYPE_COLOURS if t in display_types]
+    extra = sorted(t for t in display_types if t not in CELLTYPE_COLOURS)
+    palette = {t: to_rgb(CELLTYPE_COLOURS[t]) for t in known}
+    for i, t in enumerate(extra):
+        palette[t] = plt.cm.tab20(i % 20)[:3]
+    return palette
+
+
+def label_raster(sub, shape, palette, radius=LABEL_MAP_RADIUS_PX):
+    """RGB image of the cell type map on the ROI's pixel grid.
+
+    Each pixel within `radius` of a centroid takes the nearest centroid's
+    colour; everything else is white. Rendered as an image rather than a
+    scatter so the cell types stay legible at print size.
+    """
+    from scipy.spatial import cKDTree
+
+    h, w = shape
+    rgb = np.ones((h, w, 3), dtype=np.float32)
+    if len(sub) == 0:
+        return rgb
+    pts = np.column_stack([sub["centroid-0"].to_numpy(), sub["centroid-1"].to_numpy()])
+    colours = np.array([palette[display_celltype(t)]
+                        for t in sub[LABEL_KEY].astype(str)], dtype=np.float32)
+    rr, cc = np.mgrid[0:h, 0:w]
+    dist, idx = cKDTree(pts).query(np.column_stack([rr.ravel(), cc.ravel()]),
+                                   distance_upper_bound=radius)
+    hit = np.isfinite(dist)
+    flat = rgb.reshape(-1, 3)
+    flat[hit] = colours[idx[hit]]
+    return rgb
+
+
 def plot_examples(rois, obs, tifffile, out_path):
-    """Uncorrected | corrected | cell type map, one row per ROI."""
+    """One column per ROI; rows are uncorrected, corrected, cell type map.
+    Landscape so it stacks at page width with the other panels."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
 
-    types = sorted(obs[LABEL_KEY].astype(str).unique())
-    palette = {t: plt.cm.tab20(i % 20) for i, t in enumerate(types)}
+    shown = obs[obs[ROI_KEY].isin(rois)]
+    display_types = {display_celltype(t) for t in shown[LABEL_KEY].astype(str).unique()}
+    palette = celltype_palette(display_types)
+    rows = ["uncorrected\n(denoised only)", "corrected\n(CLAHE)",
+            "cell types\n(shared by both)"]
 
-    fig, axes = plt.subplots(len(rois), 3, figsize=(13, 4.3 * len(rois)),
-                             squeeze=False)
-    for i, fov in enumerate(rois):
+    # Explicit geometry rather than tight_layout: square image cells, narrow
+    # gutters, and a fixed band at the bottom for the legend.
+    n = len(rois)
+    fig_w, left, right, gap = 10.0, 0.75, 0.05, 0.06      # inches
+    cell = (fig_w - left - right - (n - 1) * gap) / n
+    top_band = 0.45
+    legend_cols = 5
+    legend_band = 0.2 + 0.2 * int(np.ceil(len(display_types) / legend_cols))
+    fig_h = top_band + 3 * cell + 2 * gap + legend_band
+    fig, axes = plt.subplots(3, n, figsize=(fig_w, fig_h), squeeze=False)
+    fig.subplots_adjust(left=left / fig_w, right=1 - right / fig_w,
+                        top=1 - top_band / fig_h, bottom=legend_band / fig_h,
+                        wspace=gap / cell, hspace=gap / cell)
+
+    for k, fov in enumerate(rois):
         sub = obs[obs[ROI_KEY] == fov]
         batch = sub[BATCH_KEY].iloc[0]
 
-        for col, (img_dir, title) in enumerate(
-                [(NON_PROCESSED_DIR, "uncorrected (denoised only)"),
-                 (PROCESSED_DIR, "corrected (CLAHE)")]):
-            ax = axes[i][col]
-            ax.imshow(composite(fov, img_dir, tifffile))
-            ax.set_xticks([]); ax.set_yticks([])
-            if i == 0:
-                ax.set_title(title, fontweight="bold")
-            if col == 0:
-                ax.set_ylabel(f"{fov}\nbatch {batch}", fontweight="bold", fontsize=9)
+        shape = None
+        for r, img_dir in enumerate([NON_PROCESSED_DIR, PROCESSED_DIR]):
+            img = composite(fov, img_dir, tifffile)
+            shape = img.shape[:2]
+            axes[r][k].imshow(img, interpolation="nearest")
+        axes[2][k].imshow(label_raster(sub, shape, palette), interpolation="nearest")
+        axes[0][k].set_title(f"{fov}, batch {batch}", fontweight="bold", fontsize=10)
 
-        ax = axes[i][2]
-        ax.scatter(sub["centroid-1"], sub["centroid-0"], s=1.5,
-                   c=[palette[t] for t in sub[LABEL_KEY].astype(str)], linewidths=0)
-        ax.set_aspect("equal")
-        ax.invert_yaxis()
+    for r, name in enumerate(rows):
+        axes[r][0].set_ylabel(name, fontweight="bold", fontsize=10)
+    for ax in axes.ravel():
         ax.set_xticks([]); ax.set_yticks([])
-        if i == 0:
-            ax.set_title("cell types (shared by both)", fontweight="bold")
 
-    handles = [plt.Line2D([], [], marker="o", ls="", color=palette[t], label=t)
-               for t in types]
-    fig.legend(handles=handles, loc="lower center", ncol=5, fontsize=7,
-               frameon=False, bbox_to_anchor=(0.5, -0.01))
-    fig.suptitle("Tissue architecture before and after CLAHE\n"
-                 "segmentation and cell types are shared by construction; the point "
-                 "is that correction preserves the structure visible in the raw image",
-                 fontweight="bold", fontsize=10)
-    fig.tight_layout(rect=[0, 0.04, 1, 1])
-    fig.savefig(out_path, dpi=200, bbox_inches="tight")
+    # No suptitle: the figure legend in the paper explains that segmentation
+    # and labels are shared by construction.
+    handles = [Patch(facecolor=palette[t], edgecolor="0.6", linewidth=0.4, label=t)
+               for t in palette]
+    fig.legend(handles=handles, loc="lower center", ncol=legend_cols, fontsize=8.5,
+               frameon=False, bbox_to_anchor=(0.5, 0.0), handlelength=1.2,
+               columnspacing=1.0, labelspacing=0.3)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
 
 
@@ -315,12 +437,21 @@ def main():
     plot_distributions(Xc, Xu, batches, markers, args.markers,
                        out_dir / f"marker_distributions_{tag}.png")
     rep(f"\nPlotted: {[m for m in args.markers if m in markers]}")
+    absent = [m for m in args.markers if m not in markers]
+    if absent:
+        rep.fail(f"Display markers not in the table: {absent}")
     log("distribution figure done", t0)
 
     if not args.skip_examples:
         import tifffile
 
-        rois = args.rois or pick_rois(obs, args.n_rois, rng)
+        present = set(obs[ROI_KEY].astype(str).unique())
+        if args.rois:
+            rois = args.rois
+        elif all(r in present for r in EXAMPLE_ROIS):
+            rois = list(EXAMPLE_ROIS)
+        else:
+            rois = pick_rois(obs, args.n_rois, rng)
         rep.h("Example regions")
         for fov in rois:
             sub = obs[obs[ROI_KEY] == fov]
