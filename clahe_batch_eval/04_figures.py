@@ -207,9 +207,10 @@ def plot_distributions(cor, unc, batches, markers, display, out_path):
 
     # No suptitle: the figure legend in the paper carries it.
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels),
-               fontsize=9, frameon=False, bbox_to_anchor=(0.5, 0.0),
-               handlelength=1.5, columnspacing=1.5)
+    if labels:
+        fig.legend(handles, labels, loc="lower center", ncol=len(labels),
+                   fontsize=9, frameon=False, bbox_to_anchor=(0.5, 0.0),
+                   handlelength=1.5, columnspacing=1.5)
     fig.tight_layout(rect=[0, 0.07, 1, 1], h_pad=1.0, w_pad=0.8)
     fig.savefig(out_path, dpi=300)
     plt.close(fig)
@@ -453,7 +454,8 @@ def main():
         present = set(obs[ROI_KEY].astype(str).unique())
         if args.rois:
             rois = args.rois
-        elif all(r in present for r in EXAMPLE_ROIS):
+        elif (args.n_rois == len(EXAMPLE_ROIS)
+              and all(r in present for r in EXAMPLE_ROIS)):
             rois = list(EXAMPLE_ROIS)
         else:
             rois = pick_rois(obs, args.n_rois, rng)

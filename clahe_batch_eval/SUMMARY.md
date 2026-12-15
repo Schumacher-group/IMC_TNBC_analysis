@@ -176,8 +176,10 @@ Assembled by `05_assemble_fig_s2_2.py` from three panels, stacked vertically:
   the Fig. 3B names and Fig. 3C colours (display only; "B cell" is shown as
   Unassigned, as in the final annotation).
 
-To regenerate, on the workstation with the stage 2 tables present:
+To regenerate, on the workstation with the stage 2 tables present (stage
+outputs are not tracked, so panel A has to be recomputed first):
 
+    python 03_metrics.py --cohort pre --batch-subset 1 2 3 4 --tag balanced_batches
     python 04_figures.py --cohort pre
     python 05_assemble_fig_s2_2.py
 
