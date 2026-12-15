@@ -314,7 +314,12 @@ def plot_examples(rois, obs, tifffile, out_path):
             shape = img.shape[:2]
             axes[r][k].imshow(img, interpolation="nearest")
         axes[2][k].imshow(label_raster(sub, shape, palette), interpolation="nearest")
-        axes[0][k].set_title(f"{fov}, batch {batch}", fontweight="bold", fontsize=10)
+        # Title placed against the grid cell, not the image: an ROI that is
+        # wider than tall is drawn shorter, and an axes title would drop with it.
+        cell_box = axes[0][k].get_subplotspec().get_position(fig)
+        fig.text((cell_box.x0 + cell_box.x1) / 2, cell_box.y1 + 0.004,
+                 f"{fov}, batch {batch}", ha="center", va="bottom",
+                 fontweight="bold", fontsize=10)
 
     for r, name in enumerate(rows):
         axes[r][0].set_ylabel(name, fontweight="bold", fontsize=10)
