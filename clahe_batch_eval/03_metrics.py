@@ -50,8 +50,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-IN_DIR = Path("./stage2_output")
-OUT_DIR = Path("./stage3_output")
+IN_DIR = Path(__file__).resolve().parent / "output"
+OUT_DIR = Path(__file__).resolve().parent / "output"
 
 BATCH_KEY = "Stain_Batch"
 LABEL_KEY = "Pixie"

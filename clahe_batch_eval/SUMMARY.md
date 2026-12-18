@@ -168,13 +168,13 @@ that two independent annotations agree, and should not be described as such.
 
 Assembled by `05_assemble_fig_s2_2.py` from three panels, stacked vertically:
 
-- **A** `stage3_output/metric_panel_balanced_batches.png` (balanced batches,
+- **A** `output/metric_panel_balanced_batches.png` (balanced batches,
   final; its working suptitle is cropped off in the assembly)
-- **B** `stage4_output/marker_distributions_pre.png`: Pan-keratin, Collagen
+- **B** `output/marker_distributions_pre.png`: Pan-keratin, Collagen
   Type I (var name `Collage-Type_I`), Ki-67, CD8a and CD68. PD-L2, shown in an
   earlier version, is excluded by channel QC and was replaced by the two
   annotation markers.
-- **C** `stage4_output/example_regions_pre.png`: the four ROIs of section 8,
+- **C** `output/example_regions_pre.png`: the four ROIs of section 8,
   with the cell type map drawn as a filled label image and the legend using
   the Fig. 3B names and Fig. 3C colours (display only; "B cell" is shown as
   Unassigned, as in the final annotation).
@@ -185,14 +185,14 @@ outputs are not tracked, so panel A has to be recomputed first):
     python 03_metrics.py --cohort pre --batch-subset 1 2 3 4 --tag balanced_batches
     python 04_figures.py --cohort pre
 
-If `stage3_output/metrics_balanced_batches.csv` already exists, panel A can be
+If `output/metrics_balanced_batches.csv` already exists, panel A can be
 re-drawn from it without recomputing any metric (this is how the current panel
 A, with its "Δ (CLAHE − uncorrected); > 0 favours CLAHE" axis label, was made):
 
-    python 03_metrics.py --replot-from stage3_output/metrics_balanced_batches.csv
+    python 03_metrics.py --replot-from output/metrics_balanced_batches.csv
     python 05_assemble_fig_s2_2.py
 
-Output: `fig_s2_2/Fig_S2-2.png` (300 dpi), `Fig_S2-2.pdf`, plus the three
+Output: `output/Fig_S2-2.png` (300 dpi), `Fig_S2-2.pdf`, plus the three
 source panels.
 
 ## 9. Implementation notes for the methods section

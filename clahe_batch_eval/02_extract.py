@@ -68,7 +68,7 @@ MASK_SUFFIX = "_whole_cell.tiff"
 CELL_TABLE = Path("/mnt/data/Delta_Tissue/IMC/CleanCohort/updated_cell_table_Ki67.csv")
 METADATA = Path("/home/linus/CleanCohort_Metadata.csv")
 
-OUT_DIR = Path("./stage2_output")
+OUT_DIR = Path(__file__).resolve().parent / "output"
 
 # Carboplatin is derived during preprocessing, not measured, so it exists only
 # in `processed/`. Dropped from BOTH tables to keep them like-for-like. The

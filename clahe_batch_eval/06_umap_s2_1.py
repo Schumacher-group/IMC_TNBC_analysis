@@ -16,7 +16,7 @@ embedding exactly. No clustering is run.
 
     python 06_umap_s2_1.py                    # revision cohort, 808 ROIs (default)
     python 06_umap_s2_1.py --cohort pre       # pre-treatment only, as Fig. S2-2
-    python 06_umap_s2_1.py --replot-from stage6_output/umap_revision.parquet
+    python 06_umap_s2_1.py --replot-from output/umap_revision.parquet
 
 Output (under --out-dir): umap_<cohort>.parquet with both embeddings and the
 cell metadata; fig_umap_<cohort>.png/.pdf with all three rows (staining
@@ -42,8 +42,8 @@ spec = importlib.util.spec_from_file_location("metrics", HERE / "03_metrics.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
-IN_DIR = Path("./stage2_output")
-OUT_DIR = Path("./stage6_output")
+IN_DIR = Path(__file__).resolve().parent / "output"
+OUT_DIR = Path(__file__).resolve().parent / "output"
 POINT_SIZE = 0.3
 # Manuscript names for cell table labels (as in Cell Counts.ipynb)
 LABEL_NAMES = {"Macrophage": "Macrophage M1", "Monocyte": "NonCl Monocyte", "B cell": "Unassigned"}

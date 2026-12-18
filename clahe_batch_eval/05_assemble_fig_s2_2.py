@@ -9,7 +9,7 @@ Layout:
     C  example regions with cell type maps (stage 4)
 
 The three panels are stacked vertically at a common width (all three are
-landscape), then scaled to the printed width. Writes Fig_S2-2.png (300 dpi) and Fig_S2-2.pdf to ./fig_s2_2/,
+landscape), then scaled to the printed width. Writes Fig_S2-2.png (300 dpi) and Fig_S2-2.pdf to ./output/,
 and copies the three source panels alongside so the figure can be rebuilt or
 re-laid out by hand.
 
@@ -26,10 +26,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-PANEL_A = HERE / "stage3_output" / "metric_panel_balanced_batches.png"
-PANEL_B = HERE / "stage4_output" / "marker_distributions_pre.png"
-PANEL_C = HERE / "stage4_output" / "example_regions_pre.png"
-OUT_DIR = HERE / "fig_s2_2"
+PANEL_A = HERE / "output" / "metric_panel_balanced_batches.png"
+PANEL_B = HERE / "output" / "marker_distributions_pre.png"
+PANEL_C = HERE / "output" / "example_regions_pre.png"
+OUT_DIR = HERE / "output"
 
 DPI = 300
 FINAL_WIDTH_IN = 7.5           # printed width; the assembled figure is scaled to this
