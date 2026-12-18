@@ -20,7 +20,8 @@ embedding exactly. No clustering is run.
 
 Output (under --out-dir): umap_<cohort>.parquet with both embeddings and the
 cell metadata, and fig_umap_<cohort>.png/.pdf: columns uncorrected and
-corrected, rows coloured by staining batch and by patient.
+corrected, rows coloured by staining batch, by patient and by cell type
+(the cell type row shows that biological structure is kept).
 
 Adopt it for 2B/S2-1A only if the corrected view visibly mixes batches. The
 caption should say the batch effect is "substantially reduced", not removed
@@ -42,6 +43,8 @@ spec.loader.exec_module(m)
 IN_DIR = Path("./stage2_output")
 OUT_DIR = Path("./stage6_output")
 POINT_SIZE = 0.3
+# Manuscript names for cell table labels (as in Cell Counts.ipynb)
+LABEL_NAMES = {"Macrophage": "Macrophage M1", "Monocyte": "NonCl Monocyte", "B cell": "Unassigned"}
 
 
 def select(obs: pd.DataFrame, cohort: str) -> np.ndarray:
@@ -100,12 +103,18 @@ def plot(df: pd.DataFrame, stem: Path) -> None:
     patients = sorted(df[m.PATIENT_KEY].unique())
     pcol = dict(zip(patients, plt.get_cmap("nipy_spectral")(np.linspace(0, 1, len(patients)))))
 
-    fig, axes = plt.subplots(2, 2, figsize=(9, 8.5))
+    df = df.assign(**{m.LABEL_KEY: df[m.LABEL_KEY].astype(str).replace(LABEL_NAMES)})
+    labels = sorted(df[m.LABEL_KEY].unique())
+    lcol = dict(zip(labels, list(plt.get_cmap("tab20").colors) + list(plt.get_cmap("tab20b").colors)))
+
+    fig, axes = plt.subplots(3, 2, figsize=(9, 12.8))
     for j, name in enumerate(["uncorrected", "corrected"]):
         x, y = df[f"{name}_umap1"], df[f"{name}_umap2"]
         axes[0, j].scatter(x, y, s=POINT_SIZE, c=df[m.BATCH_KEY].map(bcol).tolist(),
                            linewidths=0, rasterized=True)
         axes[1, j].scatter(x, y, s=POINT_SIZE, c=df[m.PATIENT_KEY].map(pcol).tolist(),
+                           linewidths=0, rasterized=True)
+        axes[2, j].scatter(x, y, s=POINT_SIZE, c=df[m.LABEL_KEY].astype(str).map(lcol).tolist(),
                            linewidths=0, rasterized=True)
         axes[0, j].set_title("Denoised" if name == "uncorrected" else "Denoised + CLAHE")
     for ax in axes.flat:
@@ -117,6 +126,10 @@ def plot(df: pd.DataFrame, stem: Path) -> None:
                       bbox_to_anchor=(1.0, 0.5), markerscale=1.2)
     axes[1, 1].text(1.03, 0.5, f"Patient\n(n = {len(patients)})", transform=axes[1, 1].transAxes,
                     va="center")
+    axes[2, 1].legend(handles=[plt.Line2D([], [], ls="", marker="o", color=lcol[k], label=k)
+                               for k in labels],
+                      title="Cell type", frameon=False, loc="center left",
+                      bbox_to_anchor=(1.0, 0.5), fontsize=7, markerscale=1.0)
     fig.tight_layout()
     fig.savefig(stem.with_suffix(".png"), dpi=600, bbox_inches="tight")
     fig.savefig(stem.with_suffix(".pdf"), dpi=600, bbox_inches="tight")

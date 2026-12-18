@@ -11,7 +11,8 @@ all-pairs picture is the Fig. S4-2 heatmap.
       Macrophage M2   - CD8 T cell      TAMs restrict CD8 function (Tharp 2024)
       Fibroblast      - Macrophage M2   fibroblast-driven M2 polarisation (Z. Liu 2024)
       Fibroblast      - CD8 T cell      fibrotic, CD8-exhausted poor-prognosis TME (Mukund 2025)
-    SMART candidates (Wall 2025; Linus to pick one or both, or neither)
+    SMART candidates (Wall 2025), left out of the figure (18 Dec 2026): not
+    significant, and the B cell + HLA label was judged not resolvable
       B cell + HLA    - Cancer cell     TIME2 B-cell niches beside tumour epithelium
       B cell + HLA    - Memory CD4 T cell   B-cell / CD4 T-cell niches (TIME2, TIME4)
 
@@ -24,9 +25,8 @@ both cell types occur. A patient with no such ROI is left out of that pair
 (non-responder minus responder), BH within the plotted set.
 
 Usage:
-    python fig4a_ne_pairs.py                    # core + both SMART candidates
-    python fig4a_ne_pairs.py --smart none       # core only
-    python fig4a_ne_pairs.py --smart bcell_cancer
+    python fig4a_ne_pairs.py                    # core pairs (the figure)
+    python fig4a_ne_pairs.py --smart both       # sensitivity: add the SMART pairs
 """
 import argparse
 import pickle
@@ -69,7 +69,7 @@ def per_patient(ne: dict, rois: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--smart", default="both", choices=["both", "none", *SMART])
+    ap.add_argument("--smart", default="none", choices=["both", "none", *SMART])
     args = ap.parse_args()
 
     pairs = dict(CORE)
