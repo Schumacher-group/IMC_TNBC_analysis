@@ -1,1 +1,4 @@
 __pycache__/
+results_analysis/spatial_stats/
+clahe_batch_eval/stage*_output/
+clahe_batch_eval/fig_s2_2/

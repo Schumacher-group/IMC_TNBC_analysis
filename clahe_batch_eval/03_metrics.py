@@ -370,6 +370,39 @@ def ci(values, observed, alpha=0.05):
 
 # --------------------------------------------------------------------------
 
+METRIC_PANEL_XLABEL = "\u0394 (CLAHE \u2212 uncorrected); > 0 favours CLAHE"
+
+
+def plot_metric_panel(table, tag, fig_path):
+    """Forest plot of corrected - uncorrected differences with bootstrap CIs.
+
+    `table` is the metrics table this script writes to metrics_<tag>.csv, so the
+    panel can be re-drawn from the stored CSV (--replot-from) without
+    recomputing any metric.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    for ax, fam, title in [(axes[0], "batch", "Batch mixing"),
+                           (axes[1], "biological", "Biological conservation")]:
+        sub = table[table["family"] == fam]
+        y = np.arange(len(sub))
+        ax.hlines(y, sub["ci_low"], sub["ci_high"], color="#888888", lw=2)
+        ax.plot(sub["difference"], y, "o", color="#222222", zorder=3)
+        ax.axvline(0, color="#bb2222", lw=1, ls="--")
+        ax.set_yticks(y)
+        ax.set_yticklabels([m.split(" (")[0] for m in sub["metric"]])
+        ax.set_xlabel(METRIC_PANEL_XLABEL)
+        ax.set_title(f"{title}\n95% CI, patient-level bootstrap")
+        ax.invert_yaxis()
+    fig.suptitle(f"CLAHE batch correction: {tag}", fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(fig_path, dpi=200)
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -386,7 +419,19 @@ def main():
     ap.add_argument("--leiden-resolution", type=float, default=LEIDEN_RESOLUTION)
     ap.add_argument("--cross-check-scib", action="store_true")
     ap.add_argument("--tag", default=None, help="Suffix for output filenames")
+    ap.add_argument("--replot-from", type=Path, default=None, metavar="CSV",
+                    help="Only re-draw the metric panel from a stored "
+                         "metrics_<tag>.csv; computes nothing")
     args = ap.parse_args()
+
+    if args.replot_from is not None:
+        table = pd.read_csv(args.replot_from)
+        tag = args.tag or args.replot_from.stem.removeprefix("metrics_")
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        fig_path = args.out_dir / f"metric_panel_{tag}.png"
+        plot_metric_panel(table, tag, fig_path)
+        print(f"re-drew {fig_path} from {args.replot_from}")
+        return 0
 
     import anndata as ad
     import scanpy as sc
@@ -630,27 +675,8 @@ def main():
         "the same variable and the check would be uninformative.")
 
     # --- figure ------------------------------------------------------------
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    for ax, fam, title in [(axes[0], "batch", "Batch mixing"),
-                           (axes[1], "biological", "Biological conservation")]:
-        sub = table[table["family"] == fam]
-        y = np.arange(len(sub))
-        ax.hlines(y, sub["ci_low"], sub["ci_high"], color="#888888", lw=2)
-        ax.plot(sub["difference"], y, "o", color="#222222", zorder=3)
-        ax.axvline(0, color="#bb2222", lw=1, ls="--")
-        ax.set_yticks(y)
-        ax.set_yticklabels([m.split(" (")[0] for m in sub["metric"]])
-        ax.set_xlabel("corrected - uncorrected (higher favours CLAHE)")
-        ax.set_title(f"{title}\n95% CI, patient-level bootstrap")
-        ax.invert_yaxis()
-    fig.suptitle(f"CLAHE batch correction: {tag}", fontweight="bold")
-    fig.tight_layout()
     fig_path = out_dir / f"metric_panel_{tag}.png"
-    fig.savefig(fig_path, dpi=200)
+    plot_metric_panel(table, tag, fig_path)
 
     # --- optional scib cross-check ----------------------------------------
     if args.cross_check_scib:
