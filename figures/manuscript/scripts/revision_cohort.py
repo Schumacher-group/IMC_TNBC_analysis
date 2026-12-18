@@ -116,7 +116,97 @@ def cliffs_delta(a, b) -> float:
     return float(2 * (r[:n].sum() - n * (n + 1) / 2) / (n * m) - 1)
 
 
-def save(fig, stem: str) -> None:
+def save(fig, stem: str, dpi: int = 300) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{stem}.png", dpi=600, bbox_inches="tight")
+    fig.savefig(OUT / f"{stem}.png", dpi=dpi, bbox_inches="tight")
     fig.savefig(OUT / f"{stem}.pdf", bbox_inches="tight")
+
+
+# --------------------------------------------------------------------------
+# Neighbourhood enrichment (stored per-ROI squidpy z-score matrices)
+# --------------------------------------------------------------------------
+# Cell type order for heatmaps (Cell Counts.ipynb order, without Unassigned).
+CELL_TYPES = ['Antigen presenting cell', 'B cell + HLA', 'B7H4 Cancer cell', 'B7H4 Cancer cell Prol',
+              'CD8 T cell', 'Cancer cell', 'Cancer cell Prol', 'Cl Monocyte', 'Endothelial cell',
+              'Fibroblast', 'Int Monocyte', 'Macrophage M1', 'Macrophage + HLA', 'Macrophage M2',
+              'Memory CD4 T cell', 'Memory CD8 T cell', 'NonCl Monocyte', 'NK/CD8', 'Neutrophil',
+              'Regulatory T cell']
+
+
+def load_ne(which: str):
+    """Per-ROI NE matrices and the revision-cohort ROI table they cover.
+
+    which = 'pre'      pre-treatment ROIs, responders and non-responders
+                       (neighbours_matrix_pretreatment.pkl; source of Fig. 4A, S4-2)
+            'nonresp'  non-responders, pre and post
+                       (neighbours_matrix_nonresponders.pkl; source of Fig. 5C, S5-1B/C)
+    The two files are separate squidpy runs without a fixed permutation seed,
+    so the same pre-treatment ROI differs slightly between them.
+    """
+    import pickle
+    with open(NE_PRE if which == "pre" else NE_NONRESP, "rb") as fh:
+        ne = pickle.load(fh)
+    rois = roi_table(ne.keys())
+    if which == "pre":
+        rois = rois[rois.sample_type == "pre"].reset_index(drop=True)
+        check(rois, "pre")
+    else:
+        rois = rois[rois.response == "Non-Responder"].reset_index(drop=True)
+    return ne, rois
+
+
+def ne_pair_per_patient(ne: dict, rois: pd.DataFrame, a: str, b: str,
+                        by=("patient_id", "response", "sample_type")) -> pd.DataFrame:
+    """Mean z for the pair over each patient's ROIs that contain both types.
+
+    A patient with no such ROI is left out (the published notebooks set it to 0).
+    NaN z-scores inside a matrix are set to 0, as in the published matrices.
+    """
+    rows = []
+    for fov in rois.fov:
+        m = ne[fov]
+        if a in m.index and b in m.columns:
+            z = m.loc[a, b]
+            rows.append((fov, 0.0 if pd.isna(z) or np.isinf(z) else float(z)))
+    z = pd.DataFrame(rows, columns=["fov", "z"]).merge(rois, on="fov")
+    return z.groupby(list(by), as_index=False).z.mean()
+
+
+def ne_stack(ne: dict, fovs, types=CELL_TYPES) -> np.ndarray:
+    """ROIs x types x types array; types absent from an ROI and inf/NaN set to 0,
+    as in Neighbourhood_Enrichment.ipynb."""
+    out = np.zeros((len(fovs), len(types), len(types)))
+    for i, fov in enumerate(fovs):
+        m = ne[fov].replace([np.inf, -np.inf], np.nan).fillna(0)
+        m = m.reindex(index=types, columns=types).fillna(0)
+        out[i] = m.values
+    return out
+
+
+# --------------------------------------------------------------------------
+# Per-cell marker intensities (whole-cell columns, the Table S1 scale)
+# --------------------------------------------------------------------------
+MARKERS = ["Alpha-SMA", "B7-H4", "Beta-Catenin", "CD107a", "CD11b", "CD14", "CD16", "CD163",
+           "CD20", "CD27", "CD3", "CD31", "CD366", "CD38", "CD4", "CD44", "CD45", "CD45RO",
+           "CD68", "CD8a", "Collage-Type_I", "E-Cadherin", "EGFR", "FOXP3", "Granzyme-B",
+           "HLA-DR-DQ-DP", "Ki-67", "PD-1", "PD-L1", "PD-L2", "Pan-keratin", "Tbet", "VEGF",
+           "Vimentin", "p53"]
+
+
+def load_cells_markers(force: bool = False) -> pd.DataFrame:
+    """fov, cell_meta_cluster and all whole-cell marker columns for the
+    808-ROI revision cohort (float32, cached; ~0.6 GB)."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / "cells_markers.parquet"
+    if path.exists() and not force:
+        return pd.read_parquet(path)
+    parts = []
+    dtypes = {m: "float32" for m in MARKERS}
+    for chunk in pd.read_csv(CELL_TABLE, usecols=["fov", "cell_meta_cluster"] + MARKERS,
+                             dtype=dtypes, chunksize=1_000_000):
+        chunk["fov"] = chunk["fov"].astype(str)
+        parts.append(chunk[chunk.fov.map(in_revision_cohort)])
+    df = pd.concat(parts, ignore_index=True)
+    df["cell_meta_cluster"] = df["cell_meta_cluster"].astype("category")
+    df.to_parquet(path, index=False)
+    return df
