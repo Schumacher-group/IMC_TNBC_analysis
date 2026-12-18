@@ -11,9 +11,9 @@ segmentation_QC/visualise_segmentation.ipynb (2C) and the collagen notebooks
 (results_analysis/collagen/, 6A). Defaults reproduce the ROIs and settings found
 there: 2A Leap066_14, CD4; 2C Leap042_6, x 400-600, y 150-350 (pixels = um);
 6A uses the collagen feature pipeline of collagen_changes.ipynb (CLAHE image,
-Otsu foreground threshold, Canny with sigma 3 on the thresholded image). The ROI
-used for the published 6A is not recorded; Leap003_16 (the notebook's example)
-is the default.
+Otsu foreground threshold, Canny with sigma 3 on the thresholded image). 6A uses
+Leap001_8, identified by matching the published Otsu panel against every ROI
+(correlation 0.94; next best 0.29).
 
 Images are the sept2024 release used for the cell table:
   raw        <data>/split_channels_nohpf/<roi>/<channel>.tiff
@@ -128,7 +128,7 @@ def main():
     ap.add_argument("--roi-2c", default="Leap042_6")
     ap.add_argument("--box-2c", type=int, nargs=4, default=[400, 600, 150, 350],
                     metavar=("X0", "X1", "Y0", "Y1"))
-    ap.add_argument("--roi-6a", default="Leap003_16")
+    ap.add_argument("--roi-6a", default="Leap001_8")
     a = ap.parse_args()
     if "2A" in a.only:
         fig2a(a.data, a.roi_2a, a.channel_2a)

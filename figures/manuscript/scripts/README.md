@@ -30,7 +30,7 @@ the 8 GB cell table once into `cache/` (not tracked).
 | S5-1A | `cell_counts.py` | |
 | S5-1B, C | `ne_figures.py` | |
 | S5-2, Table 1 | `ne_figures.py` | |
-| 6A | `image_panels.py --only 6A` | Workstation; ROI of the published panel unknown, `--roi-6a` |
+| 6A | `image_panels.py --only 6A` | Workstation; Leap001_8, matched to the published panel |
 | 6B, S6-1 | `figures/manuscript/Notebooks/Collagen_plots.ipynb` | Not yet scripted |
 
 Manual (schematics, tables, image montages): 1A to 1C, S1, 3A, 3C, 4B images,
