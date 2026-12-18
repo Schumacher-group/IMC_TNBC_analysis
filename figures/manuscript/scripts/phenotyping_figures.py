@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 """Cell type annotation figures.
 
-    3B     cell type x channel heatmap, final clusters
     S3-1A  the same for the initial (unrefined) SOM meta clusters
     S3-1B  marker histograms for every Table S1 split, with the threshold
     S3-2   ranked Wilcoxon scores of each channel, cell type vs all other cells
@@ -13,11 +12,9 @@ columns ordered by hierarchical clustering.
 S3-1A replots the committed Pixie artefact for the 12 initial meta clusters
 (phenotyping/pixie/published_run/.../cell_meta_cluster_channel_avg.csv), which
 describes the whole Pixie run.
-3B is computed from the cell table (mean whole-cell intensity per final label,
-808-ROI cohort). The committed cell_meta_cluster_channel_avg_prol.csv is not
-used: its 21 rows are copies of the 12 initial-cluster rows under the final
-names, mismatched (for example its "B7H4 Cancer cell" row is the Fibroblast
-row), so it does not describe the final clusters.
+(The committed cell_meta_cluster_channel_avg_prol.csv does not describe the
+final clusters: its 21 rows are copies of the 12 initial-cluster rows under
+mismatched names, for example its "B7H4 Cancer cell" row is the Fibroblast row.)
 
 S3-1B: no per-cell pre-refinement label is stored, so each split is shown on
 the cells that ended up in its two daughter types (final labels): the < t
@@ -191,16 +188,14 @@ def nkcd8_markers(cells: pd.DataFrame) -> None:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", nargs="*", default=["3B", "S3-1A", "S3-1B", "S3-2", "S4-2C"])
+    ap.add_argument("--only", nargs="*", default=["S3-1A", "S3-1B", "S3-2", "S4-2C"])
     args = ap.parse_args()
     rc.OUT.mkdir(parents=True, exist_ok=True)
     if "S3-1A" in args.only:
         init = pd.read_csv(PIXIE / "cell_meta_cluster_channel_avg.csv")
         heatmap(init.set_index("cell_meta_cluster_rename"), "figS3-1A_initial_cluster_heatmap")
-    if {"3B", "S3-1B", "S3-2", "S4-2C"} & set(args.only):
+    if {"S3-1B", "S3-2", "S4-2C"} & set(args.only):
         cells = cells_labelled()
-        if "3B" in args.only:
-            heatmap(cells.groupby("label")[ANNOT_CHANNELS].mean(), "fig3B_cluster_heatmap")
         if "S3-1B" in args.only:
             split_histograms(cells)
         if "S3-2" in args.only:

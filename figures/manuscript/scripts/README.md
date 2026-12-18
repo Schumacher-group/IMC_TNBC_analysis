@@ -14,7 +14,6 @@ the 8 GB cell table once into `cache/` (not tracked).
 | 2B, S2-1A | `clahe_batch_eval/06_umap_s2_1.py` | Workstation for the embedding; `--replot-from` redraws locally |
 | 2C | `image_panels.py --only 2C` | Workstation |
 | S2-2 | `clahe_batch_eval/03_metrics.py`, `04_figures.py`, `05_assemble_fig_s2_2.py` | See `clahe_batch_eval/SUMMARY.md` |
-| 3B | `phenotyping_figures.py --only 3B` | Cell table means per final label |
 | 3D, 3E | `fig3de_abundance.py` | |
 | S3-1A | `phenotyping_figures.py --only S3-1A` | Committed Pixie artefact, 12 initial clusters |
 | S3-1B | `phenotyping_figures.py --only S3-1B` | Table S1 splits on final labels |
@@ -33,5 +32,5 @@ the 8 GB cell table once into `cache/` (not tracked).
 | 6A | `image_panels.py --only 6A` | Workstation; Leap001_8, matched to the published panel |
 | 6B, S6-1 | `figures/manuscript/Notebooks/Collagen_plots.ipynb` | Not yet scripted |
 
-Manual (schematics, tables, image montages): 1A to 1C, S1, 3A, 3C, 4B images,
+Manual (schematics, tables, image montages): 1A to 1C, S1, 3A, 3B, 3C, 4B images,
 5A, S2-1B, S2-1C, S3-1C, Table S1.
