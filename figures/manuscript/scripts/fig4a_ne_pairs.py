@@ -9,6 +9,9 @@ all-pairs picture is the Fig. S4-2 heatmap.
       CD8 T cell      - Cancer cell     stromal vs intratumoural CD8 (Loi 2019; X. Q. Wang 2023)
       NK/CD8          - Cancer cell     cytotoxic (granzyme B) contact with tumour (X. Q. Wang 2023)
       Macrophage M2   - CD8 T cell      TAMs restrict CD8 function (Tharp 2024)
+      Macrophage M1   - CD8 T cell      same hypothesis, for the bulk macrophage label
+                                        (CD163 and HLA below the Table S1 cut-offs; the
+                                        CD163-high M2 cluster is only 0.2% of cells)
       Fibroblast      - Macrophage M2   fibroblast-driven M2 polarisation (Z. Liu 2024)
       Fibroblast      - CD8 T cell      fibrotic, CD8-exhausted poor-prognosis TME (Mukund 2025)
     SMART candidates (Wall 2025), left out of the figure (18 Dec 2026): not
@@ -45,6 +48,7 @@ CORE = {
     "cd8_cancer": ("CD8 T cell", "Cancer cell"),
     "nkcd8_cancer": ("NK/CD8", "Cancer cell"),
     "m2_cd8": ("Macrophage M2", "CD8 T cell"),
+    "m1_cd8": ("Macrophage M1", "CD8 T cell"),
     "fibro_m2": ("Fibroblast", "Macrophage M2"),
     "fibro_cd8": ("Fibroblast", "CD8 T cell"),
 }
@@ -52,7 +56,7 @@ SMART = {
     "bcell_cancer": ("B cell + HLA", "Cancer cell"),
     "bcell_cd4": ("B cell + HLA", "Memory CD4 T cell"),
 }
-DISPLAY = {"B cell + HLA": "B cell", "Macrophage M2": "M2 macrophage",
+DISPLAY = {"B cell + HLA": "B cell", "Macrophage M2": "M2 macrophage", "Macrophage M1": "M1 macrophage",
            "Memory CD4 T cell": "Memory CD4 T", "CD8 T cell": "CD8 T"}
 
 
