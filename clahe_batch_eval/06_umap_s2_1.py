@@ -19,8 +19,10 @@ embedding exactly. No clustering is run.
     python 06_umap_s2_1.py --replot-from stage6_output/umap_revision.parquet
 
 Output (under --out-dir): umap_<cohort>.parquet with both embeddings and the
-cell metadata, and fig_umap_<cohort>.png/.pdf: columns uncorrected and
-corrected, rows coloured by staining batch, by patient and by cell type
+cell metadata; fig_umap_<cohort>.png/.pdf with all three rows (staining
+batch, patient, cell type; columns uncorrected and corrected); and the two
+figure versions, fig_umap_<cohort>_2B (batch row) and _S2-1A (patient and
+cell type rows)
 (the cell type row shows that biological structure is kept).
 
 Adopt it for 2B/S2-1A only if the corrected view visibly mixes batches. The
@@ -91,48 +93,56 @@ def compute(args) -> pd.DataFrame:
     return out
 
 
-def plot(df: pd.DataFrame, stem: Path) -> None:
+# Fig. 2B shows the batch row; Fig. S2-1A the patient and cell type rows.
+FIGURES = {"2B": ("batch",), "S2-1A": ("patient", "celltype")}
+
+
+def plot(df: pd.DataFrame, stem: Path, rows=("batch", "patient", "celltype"), dpi=600) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     rng = np.random.default_rng(m.SEED)
     df = df.iloc[rng.permutation(len(df))]  # no batch drawn on top of another
-    batches = sorted(df[m.BATCH_KEY].unique())
-    bcol = dict(zip(batches, plt.get_cmap("tab10").colors))
-    patients = sorted(df[m.PATIENT_KEY].unique())
-    pcol = dict(zip(patients, plt.get_cmap("nipy_spectral")(np.linspace(0, 1, len(patients)))))
-
     df = df.assign(**{m.LABEL_KEY: df[m.LABEL_KEY].astype(str).replace(LABEL_NAMES)})
-    labels = sorted(df[m.LABEL_KEY].unique())
-    lcol = dict(zip(labels, list(plt.get_cmap("tab20").colors) + list(plt.get_cmap("tab20b").colors)))
 
-    fig, axes = plt.subplots(3, 2, figsize=(9, 12.8))
-    for j, name in enumerate(["uncorrected", "corrected"]):
-        x, y = df[f"{name}_umap1"], df[f"{name}_umap2"]
-        axes[0, j].scatter(x, y, s=POINT_SIZE, c=df[m.BATCH_KEY].map(bcol).tolist(),
-                           linewidths=0, rasterized=True)
-        axes[1, j].scatter(x, y, s=POINT_SIZE, c=df[m.PATIENT_KEY].map(pcol).tolist(),
-                           linewidths=0, rasterized=True)
-        axes[2, j].scatter(x, y, s=POINT_SIZE, c=df[m.LABEL_KEY].astype(str).map(lcol).tolist(),
-                           linewidths=0, rasterized=True)
-        axes[0, j].set_title("Denoised" if name == "uncorrected" else "Denoised + CLAHE")
-    for ax in axes.flat:
-        ax.set_xticks([]); ax.set_yticks([])
-        ax.set_xlabel("UMAP 1"); ax.set_ylabel("UMAP 2")
-    axes[0, 1].legend(handles=[plt.Line2D([], [], ls="", marker="o", color=bcol[b], label=str(b))
-                               for b in batches],
-                      title="Staining batch", frameon=False, loc="center left",
-                      bbox_to_anchor=(1.0, 0.5), markerscale=1.2)
-    axes[1, 1].text(1.03, 0.5, f"Patient\n(n = {len(patients)})", transform=axes[1, 1].transAxes,
+    batches = sorted(df[m.BATCH_KEY].unique())
+    patients = sorted(df[m.PATIENT_KEY].unique())
+    labels = sorted(df[m.LABEL_KEY].unique())
+    colours = {
+        "batch": (m.BATCH_KEY, dict(zip(batches, plt.get_cmap("tab10").colors))),
+        "patient": (m.PATIENT_KEY, dict(zip(patients, plt.get_cmap("nipy_spectral")(
+            np.linspace(0, 1, len(patients)))))),
+        "celltype": (m.LABEL_KEY, dict(zip(labels, list(plt.get_cmap("tab20").colors)
+                                           + list(plt.get_cmap("tab20b").colors)))),
+    }
+
+    fig, axes = plt.subplots(len(rows), 2, figsize=(9, 4.3 * len(rows)), squeeze=False)
+    for i, row in enumerate(rows):
+        key, cmap = colours[row]
+        c = df[key].map(cmap).tolist()
+        for j, name in enumerate(["uncorrected", "corrected"]):
+            ax = axes[i, j]
+            ax.scatter(df[f"{name}_umap1"], df[f"{name}_umap2"], s=POINT_SIZE, c=c,
+                       linewidths=0, rasterized=True)
+            ax.set_xticks([]); ax.set_yticks([])
+            ax.set_xlabel("UMAP 1"); ax.set_ylabel("UMAP 2")
+            if i == 0:
+                ax.set_title("Denoised" if name == "uncorrected" else "Denoised + CLAHE")
+        ax = axes[i, 1]
+        if row == "patient":
+            ax.text(1.03, 0.5, f"Patient\n(n = {len(patients)})", transform=ax.transAxes,
                     va="center")
-    axes[2, 1].legend(handles=[plt.Line2D([], [], ls="", marker="o", color=lcol[k], label=k)
-                               for k in labels],
-                      title="Cell type", frameon=False, loc="center left",
-                      bbox_to_anchor=(1.0, 0.5), fontsize=7, markerscale=1.0)
+        else:
+            title, small = ("Staining batch", False) if row == "batch" else ("Cell type", True)
+            ax.legend(handles=[plt.Line2D([], [], ls="", marker="o", color=col, label=str(k))
+                               for k, col in cmap.items()],
+                      title=title, frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5),
+                      fontsize=7 if small else None, markerscale=1.0 if small else 1.2)
     fig.tight_layout()
-    fig.savefig(stem.with_suffix(".png"), dpi=600, bbox_inches="tight")
-    fig.savefig(stem.with_suffix(".pdf"), dpi=600, bbox_inches="tight")
+    fig.savefig(stem.with_suffix(".png"), dpi=dpi, bbox_inches="tight")
+    fig.savefig(stem.with_suffix(".pdf"), dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
 
 
 def main():
@@ -143,6 +153,9 @@ def main():
     ap.add_argument("--cohort", choices=["pre", "revision", "all"], default="revision")
     ap.add_argument("--n-cells", type=int, default=m.N_GRAPH_CELLS)
     ap.add_argument("--replot-from", type=Path, default=None, metavar="PARQUET")
+    ap.add_argument("--dpi", type=int, default=300,
+                    help="for the 2B and S2-1A figures (300 keeps them under the "
+                         "Google Slides 25-megapixel limit)")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -154,7 +167,9 @@ def main():
         tag = args.cohort
         df.to_parquet(args.out_dir / f"umap_{tag}.parquet", index=False)
     plot(df, args.out_dir / f"fig_umap_{tag}")
-    print(f"written {args.out_dir}/fig_umap_{tag}.png/.pdf")
+    for fig_name, rows in FIGURES.items():
+        plot(df, args.out_dir / f"fig_umap_{tag}_{fig_name}", rows=rows, dpi=args.dpi)
+    print(f"written {args.out_dir}/fig_umap_{tag}[_2B|_S2-1A].png/.pdf")
 
 
 if __name__ == "__main__":
