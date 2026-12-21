@@ -1,0 +1,5 @@
+__pycache__/
+results_analysis/spatial_stats/
+figures/manuscript/scripts/cache/
+figures/manuscript/replots/
+clahe_batch_eval/output/
