@@ -1,0 +1,3 @@
+# Regenerable one-pass cache of the cell table (59 MB). Rebuild with
+# `python cohort_pre.py`.
+data/
