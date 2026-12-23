@@ -11,9 +11,10 @@
 
 Replaces figures/manuscript/Notebooks/Cell Counts.ipynb, with the same
 definitions: per-ROI counts divided by the ROI's total (Unassigned left out of
-the total), the derived "Pro-Tumour Agents" (Regulatory T cell + B7H4 Cancer
-cell + Macrophage M2), bars at the median with bootstrapped 95% CIs, one point
-per ROI, Kruskal-Wallis tests (BH across cell types in A; one test per ratio).
+the total), bars at the median with bootstrapped 95% CIs, one point per ROI,
+Kruskal-Wallis tests (BH across the 20 cell types in A; one test per ratio).
+The notebook's derived "Pro-Tumour Agents" bar (Regulatory T cell + B7H4 Cancer
+cell + Macrophage M2) is left out: its cells already have their own bars.
 A ratio is computed only in ROIs whose denominator type is present.
 S4-1B: the rank-sum z statistic per cell type, positive when the fraction is
 higher in responders.
@@ -31,7 +32,7 @@ from scipy.stats import kruskal, mannwhitneyu, ranksums
 
 import revision_cohort as rc
 
-ORDER = rc.CELL_TYPES + ["Pro-Tumour Agents"]
+ORDER = rc.CELL_TYPES
 PALETTE_PREPOST = {"pre": "gold", "post": "darkmagenta"}
 RATIOS = [  # (numerator, denominator, panel)
     ("B7H4 Cancer cell", "Cancer cell", "C"),
@@ -52,7 +53,6 @@ def roi_fractions(cells: pd.DataFrame, rois: pd.DataFrame) -> pd.DataFrame:
     counts = counts.drop(columns=["Unassigned"], errors="ignore")
     counts = counts.reindex(columns=rc.CELL_TYPES, fill_value=0)
     frac = counts.div(counts.sum(axis=1), axis=0)
-    frac["Pro-Tumour Agents"] = frac[["Regulatory T cell", "B7H4 Cancer cell", "Macrophage M2"]].sum(axis=1)
     return frac.join(rois.set_index("fov")[["patient_id", "response", "sample_type"]])
 
 
@@ -134,7 +134,7 @@ def ratio_panels(frac, group, levels, palette, ratios, stem):
 
 
 def ranksum_panel(stats, stem):
-    s = stats.set_index("cell_type").ranksum_z.drop("Pro-Tumour Agents").sort_values()
+    s = stats.set_index("cell_type").ranksum_z.sort_values()
     fig, ax = plt.subplots(figsize=(5, 6))
     colours = [rc.PALETTE_RESPONSE["Responder"] if v > 0 else rc.PALETTE_RESPONSE["Non-Responder"]
                for v in s.values]

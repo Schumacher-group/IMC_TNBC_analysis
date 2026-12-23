@@ -17,13 +17,13 @@ the 8 GB cell table once into `cache/` (not tracked).
 | 3D, 3E | `fig3de_abundance.py` | |
 | S3-1A | `phenotyping_figures.py --only S3-1A` | Committed Pixie artefact, 12 initial clusters |
 | S3-1B | `phenotyping_figures.py --only S3-1B` | Table S1 splits on final labels |
-| S3-2 | `phenotyping_figures.py --only S3-2` | 200,000-cell sample, seed 0 |
+| S3-2 | `phenotyping_figures.py --only S3-2` | All cells; the derived Carboplatin channel is left out |
 | S3-X | `celltype_confidence/fig_s3x.py` | |
 | 4A | `fig4a_ne_pairs.py` | Six prespecified pairs |
 | 4B | `tda_pilot/fig_b7h4_main.py --what field` | On the tda-pilot branch |
 | S4-1A, B, C, D | `cell_counts.py` | |
 | S4-2A, B | `ne_figures.py` | |
-| S4-2C | `phenotyping_figures.py --only S4-2C` | Patient-level |
+| S4-2C | `phenotyping_figures.py --only S4-2C` | Cell-level ranking; patient-level test in the CSV |
 | S4-3 | `celltype_confidence/fig_s4_3_v5.py` | Builds on `celltype_confidence/fig_s3x.py` |
 | S4-4 | `cd8_mixing/fig_s4_4_v2.py` | |
 | 5B | `cell_counts.py` | Medians of per-ROI ratios, as the legend states |
