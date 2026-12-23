@@ -24,13 +24,15 @@ the 8 GB cell table once into `cache/` (not tracked).
 | S4-1A, B, C, D | `cell_counts.py` | |
 | S4-2A, B | `ne_figures.py` | |
 | S4-2C | `phenotyping_figures.py --only S4-2C` | Patient-level |
+| S4-3 | `celltype_confidence/fig_s4_3_v5.py` | Builds on `celltype_confidence/fig_s3x.py` |
+| S4-4 | `cd8_mixing/fig_s4_4_v2.py` | |
 | 5B | `cell_counts.py` | Medians of per-ROI ratios, as the legend states |
 | 5C | `ne_figures.py` | |
 | S5-1A | `cell_counts.py` | |
 | S5-1B, C | `ne_figures.py` | |
 | S5-2, Table 1 | `ne_figures.py` | |
 | 6A | `image_panels.py --only 6A` | Workstation; Leap001_8, matched to the published panel |
-| 6B, S6-1 | `figures/manuscript/Notebooks/Collagen_plots.ipynb` | Not yet scripted |
+| 6B, S6-1 | `fig6_collagen_shape_2026-12-23.py` | Imports `fig6_collagen_2026-12-23.py`. Anisotropy corrected for ROI shape; circular variance from doubled angles |
 
 Manual (schematics, tables, image montages): 1A to 1C, S1, 3A, 3B, 3C, 4B images,
 5A, S2-1B, S2-1C, S3-1C, Table S1.
